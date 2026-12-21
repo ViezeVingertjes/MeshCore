@@ -113,10 +113,12 @@ protected:
     bool isTriggered() const { return text[0] != 0; }
   };
   void alertIf(bool condition, Trigger& t, AlertPriority pri, const char* text);
+  bool isAlertQueued(const Trigger& t) const;
 
   virtual void onSensorDataRead() = 0;   // for app to implement
   virtual int querySeriesData(uint32_t start_secs_ago, uint32_t end_secs_ago, MinMaxAvg dest[], int max_num) = 0;  // for app to implement
   virtual bool handleCustomCommand(uint32_t sender_timestamp, char* command, char* reply) { return false; }
+  virtual void onCollectTelemetry(uint8_t perm_mask, CayenneLPP& telemetry) { }   // for app to add its own values
 
   // Mesh overrides
   float getAirtimeBudgetFactor() const override;
@@ -165,6 +167,7 @@ private:
   bool region_load_active;
 
   bool telemHasChanged(ClientInfo* c);
+  void collectTelemetry(uint8_t perm_mask);
   uint8_t handleLoginReq(const mesh::Identity& sender, const uint8_t* secret, uint32_t sender_timestamp, const uint8_t* data, bool is_flood);
   uint8_t handleRequest(ClientInfo* from, uint32_t sender_timestamp, uint8_t req_type, uint8_t* payload, size_t payload_len);
   mesh::Packet* createSelfAdvert();

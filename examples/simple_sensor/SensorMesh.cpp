@@ -213,20 +213,13 @@ uint8_t SensorMesh::handleRequest(ClientInfo* from, uint32_t sender_timestamp, u
   if (req_type == REQ_TYPE_GET_TELEMETRY_DATA) {  // allow all
     uint8_t perm_mask = ~(payload[0]);    // NEW: first reserved byte (of 4), is now inverse mask to apply to permissions
 
-    telemetry.reset();
-    telemetry.addVoltage(TELEM_CHANNEL_SELF, (float)board.getBattMilliVolts() / 1000.0f);
-    // query other sensors -- target specific
     if ((perms & PERM_ACL_ROLE_MASK) == PERM_ACL_GUEST) {
       perm_mask = 0x00;  // just base telemetry allowed
     } else if (from->shared_login) {
       perm_mask &= ~TELEM_PERM_LOCATION;   // shared read-only password, no location
     }
-    sensors.querySensors(perm_mask, telemetry);
     // TODO: let requester know permissions they have:  telemetry.addPresence(TELEM_CHANNEL_SELF, perms);
-    float temperature = board.getMCUTemperature();
-    if (!isnan(temperature)) {   // Supported boards with built-in temperature sensor. ESP32-C3 may return NAN
-      telemetry.addTemperature(TELEM_CHANNEL_SELF, temperature);    // Built-in MCU Temperature
-    }
+    collectTelemetry(perm_mask);
 
     uint8_t tlen = telemetry.getSize();
     memcpy(&reply_data[4], telemetry.getBuffer(), tlen);
@@ -382,6 +375,13 @@ void SensorMesh::alertIf(bool condition, Trigger& t, AlertPriority pri, const ch
       }
     }
   }
+}
+
+bool SensorMesh::isAlertQueued(const Trigger& t) const {
+  for (int i = 0; i < num_alert_tasks; i++) {
+    if (alert_tasks[i] == &t) return true;
+  }
+  return false;
 }
 
 float SensorMesh::getAirtimeBudgetFactor() const {
@@ -1083,6 +1083,19 @@ void SensorMesh::formatPacketStatsReply(char *reply) {
                                        getNumRecvFlood(), getNumRecvDirect());
 }
 
+void SensorMesh::collectTelemetry(uint8_t perm_mask) {
+  telemetry.reset();
+  telemetry.addVoltage(TELEM_CHANNEL_SELF, (float)board.getBattMilliVolts() / 1000.0f);
+  // query other sensors -- target specific
+  sensors.querySensors(perm_mask, telemetry);
+  // This MCU temperature will be overridden by external sensors (if any)
+  float temperature = board.getMCUTemperature();
+  if (!isnan(temperature)) {   // Supported boards with built-in temperature sensor. ESP32-C3 may return NAN
+    telemetry.addTemperature(TELEM_CHANNEL_SELF, temperature);    // Built-in MCU Temperature
+  }
+  onCollectTelemetry(perm_mask, telemetry);
+}
+
 float SensorMesh::getTelemValue(uint8_t channel, uint8_t type) {
   return findTelemValue(telemetry.getBuffer(), telemetry.getSize(), channel, type, 0.0f);
 }
@@ -1129,15 +1142,7 @@ void SensorMesh::loop() {
 
   uint32_t curr = getRTCClock()->getCurrentTime();
   if (curr >= last_read_time + SENSOR_READ_INTERVAL_SECS || curr < last_read_time) {   // also when clock was set back
-    telemetry.reset();
-    telemetry.addVoltage(TELEM_CHANNEL_SELF, (float)board.getBattMilliVolts() / 1000.0f);
-    // query other sensors -- target specific
-    sensors.querySensors(0xFF, telemetry);  // allow all telemetry permissions
-  	// This MCU temperature will be overridden by external sensors (if any)
-    float temperature = board.getMCUTemperature();
-    if (!isnan(temperature)) {   // Supported boards with built-in temperature sensor. ESP32-C3 may return NAN
-      telemetry.addTemperature(TELEM_CHANNEL_SELF, temperature);    // Built-in MCU Temperature
-    }
+    collectTelemetry(0xFF);  // allow all telemetry permissions
 
     // compare with previous telemetry, check if any deltas are greater than subscriber minimums
     for (int i = 0; i < acl.getNumClients(); i++) {
