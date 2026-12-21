@@ -5,8 +5,10 @@
 #include <helpers/sensors/LocationProvider.h>
 
 class EnvironmentSensorManager : public SensorManager {
+public:
+  static const int MAX_ACTIVE_SENSORS = 16;   // so channels 2..17 at most, see querySensors()
+
 protected:
-  static const int MAX_ACTIVE_SENSORS = 16;
 
   // Query function pointer + sub-channel index (for multi-channel sensors like INA3221).
   // Sub-channel is 0 for all single-output sensors.

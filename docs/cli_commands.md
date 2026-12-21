@@ -19,6 +19,7 @@ This document provides an overview of CLI commands that can be sent to MeshCore 
     - [Region Examples](#region-examples)
   - [GPS](#gps-when-gps-support-is-compiled-in)
   - [Sensors](#sensors-when-sensor-support-is-compiled-in)
+  - [Sensor Hub](#sensor-hub)
   - [Bridge](#bridge-when-bridge-support-is-compiled-in)
   - [Ethernet](#ethernet-when-ethernet-support-is-compiled-in)
 
@@ -1223,6 +1224,25 @@ Covers serial NMEA receivers (`MicroNMEALocationProvider`).
 **Parameters:**
 - `key`: Sensor setting name
 - `value`: The value to set the sensor to
+
+---
+
+### Sensor Hub
+
+#### List the devices pushing values to this hub
+**Usage:** `metrics [start]`
+
+**Parameters:**
+- `start`: Optional index of the first device to list (defaults to 0)
+
+**Note:** Output format: `<channel> <device> <type>=<value> ...`, one line per device. `-` is a value not pushed for 15 minutes. See [Sensor Hub](./sensor_hub.md).
+
+---
+
+#### Forget all devices pushing values to this hub
+**Usage:** `metrics clear`
+
+**Note:** Devices get a channel again, from the first, on their next push.
 
 ---
 
