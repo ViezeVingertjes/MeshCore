@@ -281,16 +281,7 @@ void setup() {
 
   // "meshcore_" prefix + sanitized node name, capped at 63 chars (max DNS label length)
   char mdnsName[64];
-  const size_t prefixLen = snprintf(mdnsName, sizeof(mdnsName), "meshcore_");
-  size_t pos = prefixLen;
-  for (size_t i = 0; nodeName[i] != '\0' && pos < sizeof(mdnsName) - 1; ++i) {
-    const char c = nodeName[i];
-    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-        (c >= '0' && c <= '9') || c == '-' || c == '_') {
-      mdnsName[pos++] = c;
-    }
-  }
-  mdnsName[pos] = '\0';
+  StrHelper::toHostName(mdnsName, sizeof(mdnsName), "meshcore_", nodeName);
 
   if (!MDNS.begin(mdnsName)) {
     WIFI_DEBUG_PRINTLN("mDNS failed to start!");

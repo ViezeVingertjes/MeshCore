@@ -177,3 +177,16 @@ uint32_t StrHelper::fromHex(const char* src) {
   }
   return n;
 }
+
+void StrHelper::toHostName(char* dest, size_t buf_sz, const char* prefix, const char* name) {
+  size_t pos = snprintf(dest, buf_sz, "%s", prefix);
+  if (pos >= buf_sz) pos = buf_sz - 1;
+  for (size_t i = 0; name[i] != '\0' && pos < buf_sz - 1; ++i) {
+    const char c = name[i];
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+        (c >= '0' && c <= '9') || c == '-' || c == '_') {
+      dest[pos++] = c;
+    }
+  }
+  dest[pos] = '\0';
+}
