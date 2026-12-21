@@ -70,6 +70,9 @@
 
 #define ALERT_ACK_EXPIRY_MILLIS         8000   // wait 8 secs for ACKs to alert messages
 
+// largest telemetry that still fits in an encrypted datagram, after the 8 byte header of a push
+#define MAX_TELEMETRY_SIZE  (MAX_PACKET_PAYLOAD - CIPHER_MAC_SIZE - (CIPHER_BLOCK_SIZE - 1) - 8)
+
 static File openAppend(FILESYSTEM* _fs, const char* fname) {
   #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
     return _fs->open(fname, FILE_O_WRITE);
@@ -711,15 +714,15 @@ void SensorMesh::onPeerDataRecv(mesh::Packet* packet, uint8_t type, int sender_i
       from->last_timestamp = timestamp;
       from->last_activity = getRTCClock()->getCurrentTime();
 
-      if (packet->isRouteFlood()) {
-        // let this sender know path TO here, so they can use sendDirect(), and ALSO encode the response
-        mesh::Packet* path = createPathReturn(from->id, secret, packet->path, packet->path_len,
-                                              PAYLOAD_TYPE_RESPONSE, reply_data, reply_len);
-        if (path) sendFloodReply(path, SERVER_RESPONSE_DELAY, packet->getPathHashSize());
-      } else {
+      // let a flood sender know path TO here, so they can use sendDirect(), and ALSO encode the response
+      mesh::Packet* path = packet->isRouteFlood() ? createPathReturn(from->id, secret, packet->path, packet->path_len,
+                                                                     PAYLOAD_TYPE_RESPONSE, reply_data, reply_len) : NULL;
+      if (path) {
+        sendFloodReply(path, SERVER_RESPONSE_DELAY, packet->getPathHashSize());
+      } else {   // direct, or response too long to go with the path
         mesh::Packet* reply = createDatagram(PAYLOAD_TYPE_RESPONSE, from->id, secret, reply_data, reply_len);
         if (reply) {
-          if (from->out_path_len != OUT_PATH_UNKNOWN) {  // we have an out_path, so send DIRECT
+          if (from->out_path_len != OUT_PATH_UNKNOWN && !packet->isRouteFlood()) {  // we have an out_path, so send DIRECT
             sendDirect(reply, from->out_path, from->out_path_len, SERVER_RESPONSE_DELAY);
           } else {
             sendFloodReply(reply, SERVER_RESPONSE_DELAY, packet->getPathHashSize());
@@ -882,7 +885,7 @@ SensorMesh::SensorMesh(mesh::MainBoard& board, mesh::Radio& radio, mesh::Millise
      : mesh::Mesh(radio, ms, rng, rtc, *new StaticPoolPacketManager(32), tables),
       region_map(key_store), temp_map(key_store),
       _cli(board, rtc, sensors, region_map, acl, &_prefs, this),
-      telemetry(MAX_PACKET_PAYLOAD - 4)
+      telemetry(MAX_TELEMETRY_SIZE)
 {
   next_local_advert = next_flood_advert = 0;
   dirty_contacts_expiry = 0;
