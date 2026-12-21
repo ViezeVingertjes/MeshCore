@@ -2,7 +2,7 @@
 
 void TimeSeriesData::recordData(mesh::RTCClock* clock, float value) {
   uint32_t now = clock->getCurrentTime();
-  if (now >= last_timestamp + interval_secs) {
+  if (now >= last_timestamp + interval_secs || now < last_timestamp) {   // also when clock was set back
     last_timestamp = now;
 
     data[next] = value;   // append to cycle table

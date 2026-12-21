@@ -38,6 +38,18 @@ TEST(TimeSeriesData, SkipsNoDataSlots) {
   EXPECT_FLOAT_EQ(6.0f, r._avg);
 }
 
+TEST(TimeSeriesData, KeepsRecordingWhenClockIsSetBack) {
+  FakeClock clock;
+  TimeSeriesData series(10, 60);
+  series.recordData(&clock, 4.0f);
+  clock.now -= 3600;   // eg. NTP corrects a clock that was ahead
+  series.recordData(&clock, 8.0f);
+
+  MinMaxAvg r;
+  series.calcMinMaxAvg(&clock, 30, 0, &r, 16, 103);
+  EXPECT_FLOAT_EQ(8.0f, r._avg);
+}
+
 TEST(TimeSeriesData, NoDataGivesNan) {
   FakeClock clock;
   TimeSeriesData series(10, 60);
