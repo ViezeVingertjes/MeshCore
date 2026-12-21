@@ -1085,7 +1085,10 @@ void SensorMesh::formatPacketStatsReply(char *reply) {
 
 void SensorMesh::collectTelemetry(uint8_t perm_mask) {
   telemetry.reset();
-  telemetry.addVoltage(TELEM_CHANNEL_SELF, (float)board.getBattMilliVolts() / 1000.0f);
+  uint16_t batt_mv = board.getBattMilliVolts();
+  if (batt_mv > 0) {   // 0 when the board can't measure its battery
+    telemetry.addVoltage(TELEM_CHANNEL_SELF, (float)batt_mv / 1000.0f);
+  }
   // query other sensors -- target specific
   sensors.querySensors(perm_mask, telemetry);
   // This MCU temperature will be overridden by external sensors (if any)
