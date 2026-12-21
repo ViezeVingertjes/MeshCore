@@ -118,4 +118,4 @@ extern const int SCK;
 #define PIN_AREF                (2)
 #define PIN_NFC1                (9)
 #define PIN_NFC2                (10)
-#define PIN_BUZZER              (21)
+#define PIN_BUZZER_OFF          (21)   // buzzer not used, held low

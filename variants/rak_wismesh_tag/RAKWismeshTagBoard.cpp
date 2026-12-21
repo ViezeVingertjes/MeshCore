@@ -8,6 +8,8 @@ void RAKWismeshTagBoard::begin() {
 
   pinMode(PIN_VBAT_READ, INPUT);
   pinMode(PIN_USER_BTN, INPUT_PULLUP);
+  pinMode(PIN_BUZZER_OFF, OUTPUT);
+  digitalWrite(PIN_BUZZER_OFF, LOW);   // keep the buzzer silent, without power draw
 
   Wire.setPins(PIN_BOARD_SDA, PIN_BOARD_SCL);
   Wire.begin();
